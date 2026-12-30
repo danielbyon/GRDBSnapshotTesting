@@ -19,19 +19,38 @@ on:
 
 jobs:
   run-tests:
-    name: Run Tests
+    name: ${{ matrix.name }}
     runs-on: ${{ matrix.runsOn }}
     env:
       DEVELOPER_DIR: "/Applications/${{ matrix.xcode }}/Contents/Developer"
+      SNAPSHOT_TESTING_RECORD: "never"
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - xcode: "Xcode_16.app"
-            runsOn: macOS-14
-            name: "Xcode 16.0"
+          - xcode: "Xcode_16.4.0.app"
+            runsOn: macos-15
+            name: "Swift 6.1 floor (Xcode 16.4)"
+            testMode: swiftpm
+          # Runner inventory lists Xcode 27.3 as a Release Candidate.
+          # If unavailable, hold this lane and recheck Xcode 27.1 before substituting it.
+          - xcode: "Xcode_27.3.0.app"
+            runsOn: xcode-27
+            name: "Xcode 27.3 RC native macOS"
+            testMode: xcodebuild
     steps:
       - uses: actions/checkout@v4
-      - name: Test
+      - name: Test with SwiftPM
+        if: matrix.testMode == 'swiftpm'
         run: "swift test"
+      - name: Test native macOS with Xcode
+        if: matrix.testMode == 'xcodebuild'
+        run: xcodebuild test -scheme GRDBSnapshotTesting -destination 'platform=macOS,arch=arm64' -resultBundlePath GRDBSnapshotTesting.xcresult
+      - name: Upload Xcode test result bundle
+        if: always() && matrix.testMode == 'xcodebuild'
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcode27.3-macos-test-results
+          path: GRDBSnapshotTesting.xcresult
+          if-no-files-found: warn
