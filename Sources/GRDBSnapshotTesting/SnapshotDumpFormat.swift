@@ -1,45 +1,31 @@
 import GRDB
 import SQLite3
 
-/// A GRDB dump format suited for snapshot testing, that prints one line
-/// per database value, formatting values as SQL literals.
+/// Prints one line per database value and formats values as SQL literals.
 ///
-/// This format is used by default when you write snapshot tests:
-///
-/// ```swift
-/// let dbQueue: DatabaseQueue
-///
-/// // Default dump format is `SnapshotDumpFormat`
-/// assertSnapshot(of: dbQueue, as: .dumpContent())
-/// ```
-///
-/// You can use other formats as well, but not all of them give good reports
-/// when tests fail due to snapshots mismatch.
-///
-/// ```swift
-/// // Custom dump format
-/// assertSnapshot(of: dbQueue, as: .dumpContent(format: .json()))
-/// ```
-///
-/// See [`GRDB.DumpFormat`](https://swiftpackageindex.com/groue/grdb.swift/documentation/grdb/dumpformat)
-/// for more information.
+/// This is the default format for database dump captures.
 public struct SnapshotDumpFormat {
-    var firstRow = true
-    
+    private var firstRow = true
+    private var quoteStatement: Statement?
+
     public init() { }
 }
 
 extension SnapshotDumpFormat: DumpFormat {
-    public mutating func writeRow(_ db: Database, statement: Statement, to stream: inout DumpStream) throws {
+    public mutating func writeRow(
+        _ db: Database,
+        statement: Statement,
+        to stream: inout DumpStream
+    ) throws {
         firstRow = false
-        
+
         let sqliteStatement = statement.sqliteStatement
         var first = true
         for index in 0..<sqlite3_column_count(sqliteStatement) {
             // Don't log GRDB columns
             let column = String(cString: sqlite3_column_name(sqliteStatement, index))
             if column.starts(with: "grdb_") { continue }
-            
+
             if first {
                 first = false
                 stream.write("- ")
@@ -52,7 +38,7 @@ extension SnapshotDumpFormat: DumpFormat {
             stream.write("\n")
         }
     }
-    
+
     public mutating func finalize(_ db: Database, statement: Statement, to stream: inout DumpStream) {
         if firstRow {
             firstRow = false
@@ -60,18 +46,30 @@ extension SnapshotDumpFormat: DumpFormat {
             stream.margin()
         }
     }
-    
-    private func formattedValue(_ db: Database, sqliteStatement: SQLiteStatement, index: CInt) 
-    throws -> String
-    {
+
+    private mutating func formattedValue(
+        _ db: Database,
+        sqliteStatement: SQLiteStatement,
+        index: CInt
+    ) throws -> String {
         let dbValue = DatabaseValue(sqliteStatement: sqliteStatement, index: index)
-        let quoteStmt = try db.cachedStatement(sql: "SELECT QUOTE(?)")
-        return try String.fetchOne(quoteStmt, arguments: [dbValue])!
+        let statement: Statement
+        if let quoteStatement {
+            statement = quoteStatement
+        } else {
+            let newStatement = try db.makeStatement(sql: "SELECT QUOTE(?)")
+            quoteStatement = newStatement
+            statement = newStatement
+        }
+
+        guard let value = try String.fetchOne(statement, arguments: [dbValue]) else {
+            throw GRDBSnapshotTestingError.missingQuotedValue
+        }
+        return value
     }
 }
 
 extension DumpFormat where Self == SnapshotDumpFormat {
-    /// A GRDB dump format suited for snapshot testing, that prints one line
-    /// per database value, formatting values as SQL literals.
+    /// A dump format that prints one line per database value as an SQL literal.
     public static var snapshot: Self { SnapshotDumpFormat() }
 }

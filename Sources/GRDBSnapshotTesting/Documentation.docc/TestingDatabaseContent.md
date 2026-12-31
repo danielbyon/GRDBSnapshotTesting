@@ -39,7 +39,8 @@ final class MyDatabaseTests: XCTestCase {
         try migrator.migrate(dbQueue)
         
         // Then it contains the expected schema and content.
-        assertSnapshot(of: dbQueue, as: .dumpContent())
+        let content = try dbQueue.captureDumpContent()
+        assertSnapshot(of: content, as: .lines)
     }
 }
 ```
@@ -73,7 +74,8 @@ final class MyDatabaseMigrationsTests: XCTestCase {
         try migrator.migrate(dbQueue, upTo: "v2")
         
         // Then it contains the expected content.
-        assertSnapshot(of: dbQueue, as: .dumpContent())
+        let content = try dbQueue.captureDumpContent()
+        assertSnapshot(of: content, as: .lines)
     }
 
     func test_migrate_populated_v1_to_v2() throws {
@@ -88,7 +90,8 @@ final class MyDatabaseMigrationsTests: XCTestCase {
         try migrator.migrate(dbQueue, upTo: "v2")
 
         // Then it contains the expected content.
-        assertSnapshot(of: dbQueue, as: .dumpContent())
+        let content = try dbQueue.captureDumpContent()
+        assertSnapshot(of: content, as: .lines)
     }
 }
 ```
@@ -130,13 +133,15 @@ final class MyDatabaseMigrationsTests: XCTestCase {
     func test_that_migration_v1_is_never_modified() throws {
         let dbQueue = try DatabaseQueue()
         try migrator.migrate(dbQueue, upTo: "v1")
-        assertSnapshot(of: dbQueue, as: .dumpContent())
+        let content = try dbQueue.captureDumpContent()
+        assertSnapshot(of: content, as: .lines)
     }
     
     func test_that_migration_v2_is_never_modified() throws {
         let dbQueue = try DatabaseQueue()
         try migrator.migrate(dbQueue, upTo: "v2")
-        assertSnapshot(of: dbQueue, as: .dumpContent())
+        let content = try dbQueue.captureDumpContent()
+        assertSnapshot(of: content, as: .lines)
     }
 
     // Add below tests for future migrations.
@@ -175,7 +180,8 @@ final class MyDatabaseTests: XCTestCase {
         try migrator.migrate(dbQueue)
         
         // Then it contains the expected schema and content.
-        assertSnapshot(of: dbQueue, as: .dumpContent())
+        let content = try dbQueue.captureDumpContent()
+        assertSnapshot(of: content, as: .lines)
     }
 }
 
@@ -194,7 +200,8 @@ final class MyDatabaseMigrationsTests: XCTestCase {
 
         let dbQueue = try DatabaseQueue()
         try migrator.migrate(dbQueue, upTo: "v3")
-        assertSnapshot(of: dbQueue, as: .dumpContent())
+        let content = try dbQueue.captureDumpContent()
+        assertSnapshot(of: content, as: .lines)
     }
 ```
 
@@ -202,7 +209,9 @@ final class MyDatabaseMigrationsTests: XCTestCase {
 
 ### Test the database content
 
-- ``SnapshotTesting/Snapshotting/dumpContent(format:)``
-- ``SnapshotTesting/Snapshotting/dumpTables(_:format:)``
+- ``GRDB/DatabaseReader/captureDumpContent(format:)``
+- ``GRDB/DatabaseReader/captureDumpTables(_:format:)``
+- ``GRDB/Database/captureDumpContent(format:)``
+- ``GRDB/Database/captureDumpTables(_:format:)``
 
 [Migrations]: https://swiftpackageindex.com/groue/grdb.swift/documentation/grdb/migrations

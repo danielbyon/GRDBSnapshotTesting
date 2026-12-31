@@ -6,24 +6,27 @@ Test the results of database requests.
 
 Requests are values that conform to [`GRDB.FetchRequest`](https://swiftpackageindex.com/groue/grdb.swift/documentation/grdb/fetchrequest), such as [`QueryInterfaceRequest`](https://swiftpackageindex.com/groue/grdb.swift/documentation/grdb/queryinterfacerequest) and [`SQLRequest`](https://swiftpackageindex.com/groue/grdb.swift/documentation/grdb/fetchrequest).
 
-You can test their results:
+Capture request results inside a database read, then assert on the returned string:
 
 ```swift
 func test_specific_request_content() throws {
     let dbQueue = try makeMyDatabase()
-    try dbQueue.read { db in
-        // QueryInterfaceRequest
-        let request = Player.all()
-        assertSnapshot(of: request, as: .dump(db))
 
-        // SQLRequest
-        let request: SQLRequest<Player> = "SELECT * FROM player ORDER BY id" 
-        assertSnapshot(of: request, as: .dump(db))
+    let request = Player.all()
+    let requestContent = try dbQueue.read { db in
+        try db.captureDump(request: request)
     }
+    assertSnapshot(of: requestContent, as: .lines)
+
+    let sqlRequest: SQLRequest<Player> = "SELECT * FROM player ORDER BY id"
+    let sqlContent = try dbQueue.read { db in
+        try db.captureDump(request: sqlRequest)
+    }
+    assertSnapshot(of: sqlContent, as: .lines)
 }
 ```
 
-Both requests above could record something like:
+Both requests above could produce:
 
 ```
 - id: 1
@@ -39,51 +42,51 @@ Raw [`SQL`](https://swiftpackageindex.com/groue/grdb.swift/documentation/grdb/sq
 ```swift
 func test_sql() throws {
     let dbQueue = try DatabaseQueue()
-    try dbQueue.write { db in
-        assertSnapshot(
-            of: "SELECT * FROM player ORDER BY id",
-            as: .dump(db))
+    let content = try dbQueue.read { db in
+        try db.captureDump(sql: "SELECT * FROM player ORDER BY id")
     }
+    assertSnapshot(of: content, as: .lines)
 }
 ```
 
-When you provide multiple SQL statements, join them with a semicolon:
+A SQL literal can contain multiple statements separated by semicolons. The capture runs on the connection supplied by the caller, so any writes remain part of the caller's transaction:
 
 ```swift
 func test_sql() throws {
     let dbQueue = try DatabaseQueue()
-    try dbQueue.write { db in
-        assertSnapshot(
-            of: """
-                CREATE TABLE player(id, name, score);
-                INSERT INTO player VALUES (1, 'Arthur', 1000);
-                INSERT INTO player VALUES (2, 'Barbara', 500);
-                SELECT * FROM player ORDER BY name;
-                SELECT MAX(score) AS maxScore FROM player;
-                """,
-            as: .dump(db))
+    let sql: SQL = """
+        CREATE TABLE player(id, name, score);
+        INSERT INTO player VALUES (1, 'Arthur', 1000);
+        INSERT INTO player VALUES (2, 'Barbara', 500);
+        SELECT * FROM player ORDER BY name;
+        SELECT MAX(score) AS maxScore FROM player;
+        """
+    let content = try dbQueue.write { db in
+        try db.captureDump(sql: sql)
     }
+    assertSnapshot(of: content, as: .lines)
 }
 ```
 
-> Tip: Reliable tests need database requests with a well-defined order.
->
-> Such ordering is automatically provided by GRDBSnapshotTesting for query interface requests such as `Player.all()`, so you don't have to think about it. For SQL requests, however, it is recommended to provide an explicit order. For example:
->
-> ```swift
-> // NOT RECOMMENDED: unordered request
-> let request: SQLRequest<Player> = "SELECT * FROM player" 
-> assertSnapshot(of: request, as: .dump(db))
->
-> // RECOMMENDED: totally ordered request
-> let request: SQLRequest<Player> = "SELECT * FROM player ORDER BY id" 
-> assertSnapshot(of: request, as: .dump(db))
-> ```
+Reliable snapshots need a well-defined row order. GRDB query-interface requests that conform to `OrderedRequest` receive stable ordering from `captureDump(request:)`. For SQL requests, add an explicit order:
+
+```swift
+let unordered: SQLRequest<Player> = "SELECT * FROM player"
+let unorderedContent = try dbQueue.read { db in
+    try db.captureDump(request: unordered)
+}
+assertSnapshot(of: unorderedContent, as: .lines)
+
+let ordered: SQLRequest<Player> = "SELECT * FROM player ORDER BY id"
+let orderedContent = try dbQueue.read { db in
+    try db.captureDump(request: ordered)
+}
+assertSnapshot(of: orderedContent, as: .lines)
+```
 
 ## Topics
 
-### Request Testing
+### Request testing
 
-- ``SnapshotTesting/Snapshotting/dump(_:format:)-86ixl``
-- ``SnapshotTesting/Snapshotting/dump(_:format:)-2yk09``
-- ``SnapshotTesting/Snapshotting/dump(_:format:)-wvjs``
+- ``GRDB/Database/captureDump(request:format:)``
+- ``GRDB/Database/captureDump(sql:format:)``

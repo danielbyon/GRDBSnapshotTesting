@@ -2,15 +2,17 @@
 
 **The snapshot testing library for GRDB**
 
-**Requirements**: iOS 13.0+ / macOS 10.15+ / tvOS 13.0+ / watchOS 7.0+ &bull; Swift 6.1+ / Xcode 16.4+
+**Requirements**: iOS 13.0+ / macOS 10.15+ / tvOS 13.0+ / watchOS 7.0+ • Swift 6.1+ / Xcode 16.4+
 
 📖 **[Documentation]**
 
 ---
 
-This package makes it possible to test [GRDB] databases with [SnapshotTesting].
+This package captures GRDB database content and request results for snapshot tests.
 
-See the [Documentation] for usage tips and case studies (testing a fresh install, testing a specific migration, etc).
+Capture a dump before calling SnapshotTesting. Database and format errors then propagate from the capture call, before a recording mode can write a reference.
+
+Set SnapshotTesting's `record:` parameter on the assertion to choose how references are recorded. Capture methods return strings and do not take a recording parameter.
 
 ## Usage
 
@@ -23,7 +25,8 @@ import XCTest
 class MyDatabaseTests: XCTestCase {
     func test_full_database_content() throws {
         let dbQueue = try makeMyDatabase()
-        assertInlineSnapshot(of: dbQueue, as: .dumpContent()) {
+        let content = try dbQueue.captureDumpContent()
+        assertInlineSnapshot(of: content, as: .lines) {
             """
             sqlite_master
             CREATE TABLE player (
@@ -41,24 +44,27 @@ class MyDatabaseTests: XCTestCase {
             """
         }
     }
-    
+
     func test_tables() throws {
         let dbQueue = try makeMyDatabase()
-        assertSnapshot(of: dbQueue, as: .dumpTables(["player", "team"]))
+        let content = try dbQueue.captureDumpTables(["player", "team"])
+        assertSnapshot(of: content, as: .lines)
     }
-    
+
     func test_request() throws {
         let dbQueue = try makeMyDatabase()
-        try dbQueue.read { db in
-            assertSnapshot(of: Player.all(), as: .dump(db))
+        let content = try dbQueue.read { db in
+            try db.captureDump(request: Player.all())
         }
+        assertSnapshot(of: content, as: .lines)
     }
-    
+
     func test_sql() throws {
         let dbQueue = try makeMyDatabase()
-        try dbQueue.read { db in
-            assertSnapshot(of: "SELECT * FROM player ORDER BY id", as: .dump(db))
+        let content = try dbQueue.read { db in
+            try db.captureDump(sql: "SELECT * FROM player ORDER BY id")
         }
+        assertSnapshot(of: content, as: .lines)
     }
 }
 ```
