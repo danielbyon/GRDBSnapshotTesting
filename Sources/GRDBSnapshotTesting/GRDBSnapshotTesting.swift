@@ -27,8 +27,8 @@ public extension DatabaseReader {
 
     /// Returns the contents of the requested tables or views.
     ///
-    /// Table names use stable ordering, and each table has a header in the
-    /// output.
+    /// Tables and views appear in the order you specify. Each has a header
+    /// followed by rows in a stable order.
     ///
     /// - Parameters:
     ///   - tables: The table or view names to dump.
@@ -62,8 +62,8 @@ public extension Database {
 
     /// Returns the contents of the requested tables or views.
     ///
-    /// Table names use stable ordering, and each table has a header in the
-    /// output.
+    /// Tables and views appear in the order you specify. Each has a header
+    /// followed by rows in a stable order.
     ///
     /// - Parameters:
     ///   - tables: The table or view names to dump.

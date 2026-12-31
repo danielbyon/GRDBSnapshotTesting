@@ -41,7 +41,7 @@ Raw [`SQL`](https://swiftpackageindex.com/groue/grdb.swift/documentation/grdb/sq
 
 ```swift
 func test_sql() throws {
-    let dbQueue = try DatabaseQueue()
+    let dbQueue = try makeMyDatabase()
     let content = try dbQueue.read { db in
         try db.captureDump(sql: "SELECT * FROM player ORDER BY id")
     }
