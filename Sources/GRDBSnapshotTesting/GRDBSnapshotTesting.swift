@@ -1,199 +1,132 @@
 import GRDB
-import SnapshotTesting
 
-extension Snapshotting {
-    /// A snapshot strategy for comparing the database schema and the
-    /// content of all database tables.
+/// An error raised while capturing a database dump.
+public enum GRDBSnapshotTestingError: Error, Equatable {
+    /// SQLite did not return a value for the formatter's `QUOTE(?)` query.
+    case missingQuotedValue
+}
+
+/// Captures complete database dumps for snapshot assertions.
+///
+/// Capture the string before calling SnapshotTesting so database errors reach
+/// the test and no snapshot is recorded for a failed capture.
+public extension DatabaseReader {
+    /// Returns the database schema, including view definitions, and table rows.
+    /// To capture a view's rows, pass its name to `captureDumpTables(_:format:)`.
     ///
-    /// For example:
+    /// The read access is limited to this call. The returned string is available
+    /// only after GRDB finishes the dump successfully.
     ///
-    /// ```swift
-    /// let dbQueue: DatabaseQueue
-    /// assertSnapshot(of: dbQueue, as: .dumpContent())
-    /// ```
-    ///
-    /// Records:
-    ///
-    /// ```
-    /// sqlite_master
-    /// CREATE TABLE player (
-    ///   id INTEGER PRIMARY KEY,
-    ///   name TEXT NOT NULL,
-    ///   score INTEGER NOT NULL);
-    ///
-    /// player
-    /// - id: 1
-    ///   name: 'Arthur'
-    ///   score: 500
-    /// - id: 2
-    ///   name: 'Barbara'
-    ///   score: 1000
-    /// ```
-    ///
-    /// > Note: Internal SQLite and GRDB schema objects are not recorded
-    /// > (those with a name that starts with "sqlite_" or "grdb_").
-    ///
-    /// - parameter format: The output format (a `GRDB.DumpFormat`). Default
-    ///   is ``SnapshotDumpFormat``.
-    public static func dumpContent(format: some DumpFormat = .snapshot) -> Snapshotting
-    where Value: DatabaseReader, Format == String
-    {
-        SimplySnapshotting.lines.pullback { (reader: Value) in
-            let stream = SnapshotStream()
-            try! reader.dumpContent(format: format, to: stream)
-            return stream.output
+    /// - Parameter format: The GRDB format used to print database values.
+    /// - Throws: An error from GRDB or the dump format.
+    func captureDumpContent(format: some DumpFormat = .snapshot) throws -> String {
+        try read { db in
+            try db.captureDumpContent(format: format)
         }
     }
-    
-    /// A snapshot strategy for comparing the content of database tables
-    /// and views.
+
+    /// Returns the contents of the requested tables or views.
     ///
-    /// For example:
+    /// Tables and views appear in the order you specify. Each has a header
+    /// followed by rows in a stable order.
     ///
-    /// ```swift
-    /// let dbQueue: DatabaseQueue
-    /// assertSnapshot(of: dbQueue, as: .dumpTables(["player", "team"])
-    /// ```
-    ///
-    /// Records:
-    ///
-    /// ```
-    /// player
-    /// - id: 1
-    ///   name: 'Arthur'
-    ///   score: 500
-    /// - id: 2
-    ///   name: 'Barbara'
-    ///   score: 1000
-    ///
-    /// team
-    /// - id: 1
-    ///   color: 'red'
-    /// - id: 2
-    ///   color: 'blue'
-    /// ```
-    ///
-    /// - parameter tables: The table names.
-    /// - parameter format: The output format (a `GRDB.DumpFormat`). Default
-    ///   is ``SnapshotDumpFormat``.
-    public static func dumpTables(_ tables: [String], format: some DumpFormat = .snapshot) -> Snapshotting
-    where Value: DatabaseReader, Format == String
-    {
-        SimplySnapshotting.lines.pullback { (reader: Value) in
-            let stream = SnapshotStream()
-            try! reader.dumpTables(tables, format: format, tableHeader: .always, stableOrder: true, to: stream)
-            return stream.output
+    /// - Parameters:
+    ///   - tables: The table or view names to dump.
+    ///   - format: The GRDB format used to print database values.
+    /// - Throws: An error from GRDB or the dump format.
+    func captureDumpTables(
+        _ tables: [String],
+        format: some DumpFormat = .snapshot
+    ) throws -> String {
+        try read { db in
+            try db.captureDumpTables(tables, format: format)
         }
     }
-    
-    /// A snapshot strategy for comparing the results of the
-    /// database request.
+}
+
+/// Captures database dumps from an existing GRDB connection.
+///
+/// These methods use the caller's connection and transaction. Capture the
+/// returned string before making a snapshot assertion.
+public extension Database {
+    /// Returns the database schema, including view definitions, and table rows.
+    /// To capture a view's rows, pass its name to `captureDumpTables(_:format:)`.
     ///
-    /// For example:
-    ///
-    /// ```swift
-    /// let dbQueue: DatabaseQueue
-    /// try dbQueue.read { db in
-    ///     assertSnapshot(
-    ///         of: SQLRequest(literal: "SELECT * FROM player ORDER BY id"),
-    ///         as: .dump(db))
-    /// }
-    /// ```
-    ///
-    /// Records:
-    ///
-    /// ```
-    /// - id: 1
-    ///   name: 'Arthur'
-    ///   score: 500
-    /// - id: 2
-    ///   name: 'Barbara'
-    ///   score: 1000
-    /// ```
-    ///
-    /// - parameter db: A `GRDB.Database` database connection.
-    /// - parameter format: The output format (a `GRDB.DumpFormat`). Default
-    ///   is ``SnapshotDumpFormat``.
-    public static func dump(_ db: Database, format: some DumpFormat = .snapshot) -> Snapshotting
-    where Value: FetchRequest, Format == String
-    {
-        SimplySnapshotting.lines.pullback { (request: Value) in
-            let stream = SnapshotStream()
-            try! db.dumpRequest(request, format: format, to: stream)
-            return stream.output
-        }
+    /// - Parameter format: The GRDB format used to print database values.
+    /// - Throws: An error from GRDB or the dump format.
+    func captureDumpContent(format: some DumpFormat = .snapshot) throws -> String {
+        let stream = SnapshotStream()
+        try dumpContent(format: format, to: stream)
+        return stream.output
     }
-    
-    /// A snapshot strategy for comparing the results of the
-    /// database request.
+
+    /// Returns the contents of the requested tables or views.
     ///
-    /// For example:
+    /// Tables and views appear in the order you specify. Each has a header
+    /// followed by rows in a stable order.
     ///
-    /// ```swift
-    /// let dbQueue: DatabaseQueue
-    /// try dbQueue.read { db in
-    ///     assertSnapshot(of: Player.all(), as: .dump(db))
-    /// }
-    /// ```
-    ///
-    /// Records:
-    ///
-    /// ```
-    /// - id: 1
-    ///   name: 'Arthur'
-    ///   score: 500
-    /// - id: 2
-    ///   name: 'Barbara'
-    ///   score: 1000
-    /// ```
-    ///
-    /// - parameter db: A `GRDB.Database` database connection.
-    /// - parameter format: The output format (a `GRDB.DumpFormat`). Default
-    ///   is ``SnapshotDumpFormat``.
-    public static func dump(_ db: Database, format: some DumpFormat = .snapshot) -> Snapshotting
-    where Value: FetchRequest & OrderedRequest, Format == String
-    {
-        SimplySnapshotting.lines.pullback { (request: Value) in
-            let stream = SnapshotStream()
-            try! db.dumpRequest(request.withStableOrder(), format: format, to: stream)
-            return stream.output
-        }
+    /// - Parameters:
+    ///   - tables: The table or view names to dump.
+    ///   - format: The GRDB format used to print database values.
+    /// - Throws: An error from GRDB or the dump format.
+    func captureDumpTables(
+        _ tables: [String],
+        format: some DumpFormat = .snapshot
+    ) throws -> String {
+        let stream = SnapshotStream()
+        try dumpTables(tables, format: format, tableHeader: .always, stableOrder: true, to: stream)
+        return stream.output
     }
-    
-    /// A snapshot strategy for comparing the results of the SQL statements.
+
+    /// Returns the rows produced by SQL.
     ///
-    /// For example:
+    /// The SQL may contain multiple statements. Their order and any database
+    /// changes remain part of the caller's transaction.
     ///
-    /// ```swift
-    /// let dbQueue: DatabaseQueue
-    /// try dbQueue.read { db in
-    ///     assertSnapshot(
-    ///         of: "SELECT * FROM player ORDER BY id",
-    ///         as: .dump(db))
-    /// }
-    /// ```
+    /// - Parameters:
+    ///   - sql: The SQL to execute and capture.
+    ///   - format: The GRDB format used to print database values.
+    /// - Throws: An error from GRDB or the dump format.
+    func captureDump(
+        sql: SQL,
+        format: some DumpFormat = .snapshot
+    ) throws -> String {
+        let stream = SnapshotStream()
+        try dumpSQL(sql, format: format, to: stream)
+        return stream.output
+    }
+
+    /// Returns the rows produced by a fetch request.
     ///
-    /// Records:
+    /// The request's existing ordering behavior is preserved.
     ///
-    /// ```
-    /// - id: 1
-    ///   name: 'Arthur'
-    ///   score: 500
-    /// - id: 2
-    ///   name: 'Barbara'
-    ///   score: 1000
-    /// ```
+    /// - Parameters:
+    ///   - request: The fetch request to execute and capture.
+    ///   - format: The GRDB format used to print database values.
+    /// - Throws: An error from GRDB or the dump format.
+    func captureDump<Request: FetchRequest>(
+        request: Request,
+        format: some DumpFormat = .snapshot
+    ) throws -> String {
+        let stream = SnapshotStream()
+        try dumpRequest(request, format: format, to: stream)
+        return stream.output
+    }
+
+    /// Returns the rows produced by an ordered fetch request.
     ///
-    /// - parameter db: A `GRDB.Database` database connection.
-    /// - parameter format: The output format (a `GRDB.DumpFormat`). Default
-    ///   is ``SnapshotDumpFormat``.
-    public static func dump(_ db: Database, format: some DumpFormat = .snapshot) -> Snapshotting
-    where Value == SQL, Format == String
-    {
-        SimplySnapshotting.lines.pullback { (sql: Value) in
-            let stream = SnapshotStream()
-            try! db.dumpSQL(sql, format: format, to: stream)
-            return stream.output
-        }
+    /// GRDB's stable ordering is applied before the request is captured.
+    ///
+    /// - Parameters:
+    ///   - request: The ordered fetch request to execute and capture.
+    ///   - format: The GRDB format used to print database values.
+    /// - Throws: An error from GRDB or the dump format.
+    func captureDump<Request: FetchRequest & OrderedRequest>(
+        request: Request,
+        format: some DumpFormat = .snapshot
+    ) throws -> String {
+        let stream = SnapshotStream()
+        try dumpRequest(request.withStableOrder(), format: format, to: stream)
+        return stream.output
     }
 }

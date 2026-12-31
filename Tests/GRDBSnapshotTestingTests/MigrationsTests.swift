@@ -44,7 +44,8 @@ final class MigrationsTests: XCTestCase {
         try migrator.migrate(dbQueue, upTo: "v2")
         
         // Then it contains the expected content.
-        assertInlineSnapshot(of: dbQueue, as: .dumpContent()) {
+        let content = try dbQueue.captureDumpContent()
+        assertInlineSnapshot(of: content, as: .lines) {
             """
             sqlite_master
             CREATE TABLE "player" ("id" INTEGER PRIMARY KEY AUTOINCREMENT, "teamId" TEXT REFERENCES "team"("id"), "name" TEXT NOT NULL, "score" INTEGER NOT NULL DEFAULT 0);
@@ -72,7 +73,8 @@ final class MigrationsTests: XCTestCase {
         try migrator.migrate(dbQueue, upTo: "v2")
         
         // Then it contains the expected content.
-        assertInlineSnapshot(of: dbQueue, as: .dumpContent()) {
+        let content = try dbQueue.captureDumpContent()
+        assertInlineSnapshot(of: content, as: .lines) {
             """
             sqlite_master
             CREATE TABLE "player" ("id" INTEGER PRIMARY KEY AUTOINCREMENT, "teamId" TEXT REFERENCES "team"("id"), "name" TEXT NOT NULL, "score" INTEGER NOT NULL DEFAULT 0);
@@ -108,7 +110,8 @@ final class MigrationsTests: XCTestCase {
     func test_that_migration_v1_is_never_modified() throws {
         let dbQueue = try DatabaseQueue()
         try migrator.migrate(dbQueue, upTo: "v1")
-        assertInlineSnapshot(of: dbQueue, as: .dumpContent()) {
+        let content = try dbQueue.captureDumpContent()
+        assertInlineSnapshot(of: content, as: .lines) {
             """
             sqlite_master
             CREATE TABLE "player" ("id" INTEGER PRIMARY KEY AUTOINCREMENT, "teamId" TEXT REFERENCES "team"("id"), "name" TEXT NOT NULL);
@@ -126,7 +129,8 @@ final class MigrationsTests: XCTestCase {
     func test_that_migration_v2_is_never_modified() throws {
         let dbQueue = try DatabaseQueue()
         try migrator.migrate(dbQueue, upTo: "v2")
-        assertInlineSnapshot(of: dbQueue, as: .dumpContent()) {
+        let content = try dbQueue.captureDumpContent()
+        assertInlineSnapshot(of: content, as: .lines) {
             """
             sqlite_master
             CREATE TABLE "player" ("id" INTEGER PRIMARY KEY AUTOINCREMENT, "teamId" TEXT REFERENCES "team"("id"), "name" TEXT NOT NULL, "score" INTEGER NOT NULL DEFAULT 0);
