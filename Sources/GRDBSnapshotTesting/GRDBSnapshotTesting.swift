@@ -11,7 +11,8 @@ public enum GRDBSnapshotTestingError: Error, Equatable {
 /// Capture the string before calling SnapshotTesting so database errors reach
 /// the test and no snapshot is recorded for a failed capture.
 public extension DatabaseReader {
-    /// Returns the schema and contents of every table and view.
+    /// Returns the database schema, including view definitions, and table rows.
+    /// To capture a view's rows, pass its name to `captureDumpTables(_:format:)`.
     ///
     /// The read access is limited to this call. The returned string is available
     /// only after GRDB finishes the dump successfully.
@@ -48,7 +49,8 @@ public extension DatabaseReader {
 /// These methods use the caller's connection and transaction. Capture the
 /// returned string before making a snapshot assertion.
 public extension Database {
-    /// Returns the schema and contents of every table and view.
+    /// Returns the database schema, including view definitions, and table rows.
+    /// To capture a view's rows, pass its name to `captureDumpTables(_:format:)`.
     ///
     /// - Parameter format: The GRDB format used to print database values.
     /// - Throws: An error from GRDB or the dump format.
