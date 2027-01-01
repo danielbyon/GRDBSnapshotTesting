@@ -45,7 +45,7 @@ final class MigrationsTests: XCTestCase {
         
         // Then it contains the expected content.
         let content = try dbQueue.captureDumpContent()
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
             """
             sqlite_master
             CREATE TABLE "player" ("id" INTEGER PRIMARY KEY AUTOINCREMENT, "teamId" TEXT REFERENCES "team"("id"), "name" TEXT NOT NULL, "score" INTEGER NOT NULL DEFAULT 0);
@@ -74,7 +74,7 @@ final class MigrationsTests: XCTestCase {
         
         // Then it contains the expected content.
         let content = try dbQueue.captureDumpContent()
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
             """
             sqlite_master
             CREATE TABLE "player" ("id" INTEGER PRIMARY KEY AUTOINCREMENT, "teamId" TEXT REFERENCES "team"("id"), "name" TEXT NOT NULL, "score" INTEGER NOT NULL DEFAULT 0);
@@ -111,7 +111,7 @@ final class MigrationsTests: XCTestCase {
         let dbQueue = try DatabaseQueue()
         try migrator.migrate(dbQueue, upTo: "v1")
         let content = try dbQueue.captureDumpContent()
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
             """
             sqlite_master
             CREATE TABLE "player" ("id" INTEGER PRIMARY KEY AUTOINCREMENT, "teamId" TEXT REFERENCES "team"("id"), "name" TEXT NOT NULL);
@@ -130,7 +130,7 @@ final class MigrationsTests: XCTestCase {
         let dbQueue = try DatabaseQueue()
         try migrator.migrate(dbQueue, upTo: "v2")
         let content = try dbQueue.captureDumpContent()
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
             """
             sqlite_master
             CREATE TABLE "player" ("id" INTEGER PRIMARY KEY AUTOINCREMENT, "teamId" TEXT REFERENCES "team"("id"), "name" TEXT NOT NULL, "score" INTEGER NOT NULL DEFAULT 0);

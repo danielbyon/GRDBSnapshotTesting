@@ -58,7 +58,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
     func test_DatabaseReader_dumpContent() throws {
         let dbQueue = try makeRugbyDatabase()
         let content = try dbQueue.captureDumpContent()
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
             """
             sqlite_master
             CREATE TABLE "player" ("id" INTEGER PRIMARY KEY AUTOINCREMENT, "teamId" TEXT REFERENCES "team"("id"), "name" TEXT NOT NULL);
@@ -94,7 +94,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
     func test_DatabaseReader_dumpContent_custom_format() throws {
         let dbQueue = try makeRugbyDatabase()
         let content = try dbQueue.captureDumpContent(format: .json())
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
             """
             sqlite_master
             CREATE TABLE "player" ("id" INTEGER PRIMARY KEY AUTOINCREMENT, "teamId" TEXT REFERENCES "team"("id"), "name" TEXT NOT NULL);
@@ -120,7 +120,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
     func test_DatabaseReader_dump_single_table() throws {
         let dbQueue = try makeRugbyDatabase()
         let content = try dbQueue.captureDumpTables(["player"])
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
             """
             player
             - id: 1
@@ -140,7 +140,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
     func test_DatabaseReader_dump_single_view() throws {
         let dbQueue = try makeRugbyDatabase()
         let content = try dbQueue.captureDumpTables(["playerAndTeam"])
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
             """
             playerAndTeam
             - id: 1
@@ -165,7 +165,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         
         // player then team
         let playerTeamContent = try dbQueue.captureDumpTables(["player", "team"])
-        assertInlineSnapshot(of: playerTeamContent, as: .lines) {
+        assertInlineSnapshot(of: playerTeamContent, as: .grdbDump) {
             """
             player
             - id: 1
@@ -191,7 +191,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         
         // team then player
         let teamPlayerContent = try dbQueue.captureDumpTables(["team", "player"])
-        assertInlineSnapshot(of: teamPlayerContent, as: .lines) {
+        assertInlineSnapshot(of: teamPlayerContent, as: .grdbDump) {
             """
             team
             - id: 'ENG'
@@ -219,7 +219,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
     func test_DatabaseReader_dumpTables_custom_format() throws {
         let dbQueue = try makeRugbyDatabase()
         let content = try dbQueue.captureDumpTables(["player", "team"], format: .list(header: true))
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
             """
             player
             id|teamId|name
@@ -241,7 +241,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         let content = try dbQueue.read { db in
             try db.captureDump(sql: "SELECT * FROM player ORDER BY id")
         }
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
                 """
                 - id: 1
                   teamId: 'FRA'
@@ -262,7 +262,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         let content = try dbQueue.read { db in
             try db.captureDump(sql: "SELECT * FROM player ORDER BY id", format: .quote())
         }
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
                 """
                 1,'FRA','Antoine Dupond'
                 2,'ENG','Owen Farrell'
@@ -278,7 +278,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         let content = try dbQueue.read { db in
             try db.captureDump(sql: "SELECT * FROM player WHERE name = \(name)")
         }
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
                 """
                 - id: 1
                   teamId: 'FRA'
@@ -300,7 +300,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         let content = try dbQueue.write { db in
             try db.captureDump(sql: sql)
         }
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
                 """
                 - id: 1
                   name: 'Arthur'
@@ -323,7 +323,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         let content = try dbQueue.read { db in
             try db.captureDump(request: request)
         }
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
                 """
                 - id: 1
                   teamId: 'FRA'
@@ -347,7 +347,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         let content = try dbQueue.read { db in
             try db.captureDump(request: request, format: .line(nullValue: "<null>"))
         }
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
                 """
                     id = 1
                 teamId = FRA
@@ -371,7 +371,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         let content = try dbQueue.read { db in
             try db.captureDump(request: request)
         }
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
                 """
                 - id: 1
                   teamId: 'FRA'
@@ -393,7 +393,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         let content = try dbQueue.read { db in
             try db.captureDump(request: request)
         }
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
                 """
                 - id: 1
                   teamId: 'FRA'
@@ -418,7 +418,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         let content = try dbQueue.read { db in
             try db.captureDump(request: request)
         }
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
                 """
                 - id: 'ENG'
                   name: 'England Rugby'
@@ -445,7 +445,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         let content = try dbQueue.read { db in
             try db.captureDump(request: request, format: .json())
         }
-        assertInlineSnapshot(of: content, as: .lines) {
+        assertInlineSnapshot(of: content, as: .grdbDump) {
                 """
                 [{"id":"ENG","name":"England Rugby","color":"white"},
                 {"id":"FRA","name":"XV de France","color":"blue"}]
@@ -564,7 +564,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
             let testName = "existingReference_\(name)_\(UUID().uuidString)"
             let initialDiagnostic = verifySnapshot(
                 of: original,
-                as: .lines,
+                as: .grdbDump,
                 named: "database",
                 record: .all,
                 snapshotDirectory: directory.path,
@@ -580,7 +580,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
 
             let matchingDiagnostic = verifySnapshot(
                 of: original,
-                as: .lines,
+                as: .grdbDump,
                 named: "database",
                 record: record,
                 snapshotDirectory: directory.path,
@@ -594,7 +594,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
 
             let mismatchDiagnostic = try XCTUnwrap(verifySnapshot(
                 of: replacement,
-                as: .lines,
+                as: .grdbDump,
                 named: "database",
                 record: record,
                 snapshotDirectory: directory.path,
@@ -632,7 +632,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
             let testName = "captureFailureExistingReference_\(name)_\(UUID().uuidString)"
             _ = verifySnapshot(
                 of: existing,
-                as: .lines,
+                as: .grdbDump,
                 named: "database",
                 record: .all,
                 snapshotDirectory: directory.path,
@@ -686,7 +686,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
             let directory = root.appendingPathComponent(name, isDirectory: true)
             let diagnostic = try XCTUnwrap(verifySnapshot(
                 of: content,
-                as: .lines,
+                as: .grdbDump,
                 named: "capturedDatabase",
                 record: record,
                 snapshotDirectory: directory.path,
@@ -752,7 +752,7 @@ final class GRDBSnapshotTestingTests: XCTestCase {
         let content = try dbQueue.captureDumpContent(format: ThrowingDumpFormat())
         return verifySnapshot(
             of: content,
-            as: .lines,
+            as: .grdbDump,
             record: record,
             snapshotDirectory: directory.path,
             testName: testName)

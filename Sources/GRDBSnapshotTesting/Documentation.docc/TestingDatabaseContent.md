@@ -14,6 +14,10 @@ This article explores how GRDBSnapshotTesting helps addressing those use cases.
 
 If you are not familiar with migrations and how they help your application evolve its database schema over time, see the [Migrations] guide.
 
+Use `as: .grdbDump` for database dump snapshots. It compares UTF-8 bytes and keeps SnapshotTesting's native line diff for ordinary text changes. Embedded-NUL text is shown as `TEXT(X'...')`, while BLOB values keep their `X'...'` form. Labels containing `: ` or a newline, and labels starting with `@{`, are encoded as uppercase UTF-8 hex inside `@{...}` so they cannot be confused with neighboring dump lines.
+
+Inline snapshot source updates use Swift string equality. They can skip a rewrite when two canonically equivalent strings have different UTF-8 bytes. For byte-only changes, review the reported difference and update the inline reference explicitly, or use a file-based snapshot.
+
 ### Testing a fresh install
 
 On the fresh install of an application, the database is frequently created somewhere on disk, and populated with the needed database tables.
@@ -40,7 +44,7 @@ final class MyDatabaseTests: XCTestCase {
         
         // Then it contains the expected schema and content.
         let content = try dbQueue.captureDumpContent()
-        assertSnapshot(of: content, as: .lines)
+        assertSnapshot(of: content, as: .grdbDump)
     }
 }
 ```
@@ -75,7 +79,7 @@ final class MyDatabaseMigrationsTests: XCTestCase {
         
         // Then it contains the expected content.
         let content = try dbQueue.captureDumpContent()
-        assertSnapshot(of: content, as: .lines)
+        assertSnapshot(of: content, as: .grdbDump)
     }
 
     func test_migrate_populated_v1_to_v2() throws {
@@ -91,7 +95,7 @@ final class MyDatabaseMigrationsTests: XCTestCase {
 
         // Then it contains the expected content.
         let content = try dbQueue.captureDumpContent()
-        assertSnapshot(of: content, as: .lines)
+        assertSnapshot(of: content, as: .grdbDump)
     }
 }
 ```
@@ -134,14 +138,14 @@ final class MyDatabaseMigrationsTests: XCTestCase {
         let dbQueue = try DatabaseQueue()
         try migrator.migrate(dbQueue, upTo: "v1")
         let content = try dbQueue.captureDumpContent()
-        assertSnapshot(of: content, as: .lines)
+        assertSnapshot(of: content, as: .grdbDump)
     }
     
     func test_that_migration_v2_is_never_modified() throws {
         let dbQueue = try DatabaseQueue()
         try migrator.migrate(dbQueue, upTo: "v2")
         let content = try dbQueue.captureDumpContent()
-        assertSnapshot(of: content, as: .lines)
+        assertSnapshot(of: content, as: .grdbDump)
     }
 
     // Add below tests for future migrations.
@@ -181,7 +185,7 @@ final class MyDatabaseTests: XCTestCase {
         
         // Then it contains the expected schema and content.
         let content = try dbQueue.captureDumpContent()
-        assertSnapshot(of: content, as: .lines)
+        assertSnapshot(of: content, as: .grdbDump)
     }
 }
 
@@ -201,7 +205,7 @@ final class MyDatabaseMigrationsTests: XCTestCase {
         let dbQueue = try DatabaseQueue()
         try migrator.migrate(dbQueue, upTo: "v3")
         let content = try dbQueue.captureDumpContent()
-        assertSnapshot(of: content, as: .lines)
+        assertSnapshot(of: content, as: .grdbDump)
     }
 ```
 
