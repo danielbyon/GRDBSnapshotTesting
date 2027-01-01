@@ -14,6 +14,8 @@ This article explores how GRDBSnapshotTesting helps addressing those use cases.
 
 If you are not familiar with migrations and how they help your application evolve its database schema over time, see the [Migrations] guide.
 
+Use a `DatabaseReader` capture method when no database access is active; it performs one isolated read. Inside an existing read or write closure, call the matching `Database` method with its supplied connection so the capture uses that transaction, including its uncommitted changes.
+
 Use `as: .grdbDump` for database dump snapshots. It compares UTF-8 bytes and keeps SnapshotTesting's native line diff for ordinary text changes. Embedded-NUL text is shown as `TEXT(X'...')`, while BLOB values keep their `X'...'` form. Labels containing `: ` or a newline, and labels starting with `@{`, are encoded as uppercase UTF-8 hex inside `@{...}` so they cannot be confused with neighboring dump lines.
 
 Inline snapshot source updates use Swift string equality. They can skip a rewrite when two canonically equivalent strings have different UTF-8 bytes. For byte-only changes, review the reported difference and update the inline reference explicitly, or use a file-based snapshot.
