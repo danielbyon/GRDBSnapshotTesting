@@ -1,10 +1,13 @@
+import Foundation
 import GRDB
 import SQLite3
 
-/// Prints one line per database value and formats values as SQL literals.
+/// Prints one line per database value using stable SQL-like representations.
 ///
 /// This is the default format for database dump captures.
 public struct SnapshotDumpFormat {
+    private static let uppercaseHexDigits = Array("0123456789ABCDEF".utf8)
+
     private var firstRow = true
     private var quoteStatement: Statement?
 
@@ -32,7 +35,7 @@ extension SnapshotDumpFormat: DumpFormat {
             } else {
                 stream.write("  ")
             }
-            stream.write(column)
+            stream.write(formattedColumnName(column))
             stream.write(": ")
             try stream.write(formattedValue(db, sqliteStatement: sqliteStatement, index: index))
             stream.write("\n")
@@ -53,6 +56,10 @@ extension SnapshotDumpFormat: DumpFormat {
         index: CInt
     ) throws -> String {
         let dbValue = DatabaseValue(sqliteStatement: sqliteStatement, index: index)
+        if case let .string(value) = dbValue.storage, value.utf8.contains(0) {
+            return "TEXT(X'\(uppercaseUTF8Hex(value))')"
+        }
+
         let statement: Statement
         if let quoteStatement {
             statement = quoteStatement
@@ -67,9 +74,28 @@ extension SnapshotDumpFormat: DumpFormat {
         }
         return value
     }
+
+    private func formattedColumnName(_ column: String) -> String {
+        let containsNewline = column.unicodeScalars.contains { CharacterSet.newlines.contains($0) }
+        guard column.contains(": ") || containsNewline || column.hasPrefix("@{") else {
+            return column
+        }
+
+        return "@{\(uppercaseUTF8Hex(column))}"
+    }
+
+    private func uppercaseUTF8Hex(_ string: String) -> String {
+        var encodedBytes = [UInt8]()
+        encodedBytes.reserveCapacity(string.utf8.count * 2)
+        for byte in string.utf8 {
+            encodedBytes.append(Self.uppercaseHexDigits[Int(byte >> 4)])
+            encodedBytes.append(Self.uppercaseHexDigits[Int(byte & 0x0F)])
+        }
+        return String(decoding: encodedBytes, as: UTF8.self)
+    }
 }
 
 extension DumpFormat where Self == SnapshotDumpFormat {
-    /// A dump format that prints one line per database value as an SQL literal.
+    /// A dump format that prints one line per database value using stable SQL-like representations.
     public static var snapshot: Self { SnapshotDumpFormat() }
 }

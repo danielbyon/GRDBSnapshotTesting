@@ -16,13 +16,13 @@ func test_specific_request_content() throws {
     let requestContent = try dbQueue.read { db in
         try db.captureDump(request: request)
     }
-    assertSnapshot(of: requestContent, as: .lines)
+    assertSnapshot(of: requestContent, as: .grdbDump)
 
     let sqlRequest: SQLRequest<Player> = "SELECT * FROM player ORDER BY id"
     let sqlContent = try dbQueue.read { db in
         try db.captureDump(request: sqlRequest)
     }
-    assertSnapshot(of: sqlContent, as: .lines)
+    assertSnapshot(of: sqlContent, as: .grdbDump)
 }
 ```
 
@@ -37,6 +37,24 @@ Both requests above could produce:
   score: 1000
 ```
 
+## Unicode SQL literals and statement caching
+
+On GRDB 7.12.1, SQL strings with canonically equivalent but byte-distinct Unicode can map to the same statement-cache key. If you pass those strings in `SQLRequest` values, keep the requests `cached: false`, which is the default. Bind changing values as arguments so the SQL text stays the same:
+
+```swift
+let name = "O'Reilly"
+let request = SQLRequest<Player>(
+    sql: "SELECT * FROM player WHERE name = ?",
+    arguments: [name],
+    cached: false)
+```
+
+Set `cached: false` when creating the `SQLRequest`, before adapting it or passing it through a type-erasing wrapper. `captureDump(request:)` passes the request to GRDB without changing its cache setting. The `.grdbDump` comparator cannot correct a row selected incorrectly by GRDB's statement cache.
+
+This limitation is tracked in [GRDBSnapshotTesting issue #10](https://github.com/danielbyon/GRDBSnapshotTesting/issues/10). The proposed upstream fix is tracked in [GRDB PR #1935](https://github.com/groue/GRDB.swift/pull/1935).
+
+The `.grdbDump` strategy compares request dumps by UTF-8 bytes and keeps SnapshotTesting's native line diff for ordinary text changes.
+
 Raw [`SQL`](https://swiftpackageindex.com/groue/grdb.swift/documentation/grdb/sql) literals are also supported:
 
 ```swift
@@ -45,7 +63,7 @@ func test_sql() throws {
     let content = try dbQueue.read { db in
         try db.captureDump(sql: "SELECT * FROM player ORDER BY id")
     }
-    assertSnapshot(of: content, as: .lines)
+    assertSnapshot(of: content, as: .grdbDump)
 }
 ```
 
@@ -64,7 +82,7 @@ func test_sql() throws {
     let content = try dbQueue.write { db in
         try db.captureDump(sql: sql)
     }
-    assertSnapshot(of: content, as: .lines)
+    assertSnapshot(of: content, as: .grdbDump)
 }
 ```
 
@@ -75,13 +93,13 @@ let unordered: SQLRequest<Player> = "SELECT * FROM player"
 let unorderedContent = try dbQueue.read { db in
     try db.captureDump(request: unordered)
 }
-assertSnapshot(of: unorderedContent, as: .lines)
+assertSnapshot(of: unorderedContent, as: .grdbDump)
 
 let ordered: SQLRequest<Player> = "SELECT * FROM player ORDER BY id"
 let orderedContent = try dbQueue.read { db in
     try db.captureDump(request: ordered)
 }
-assertSnapshot(of: orderedContent, as: .lines)
+assertSnapshot(of: orderedContent, as: .grdbDump)
 ```
 
 ## Topics
