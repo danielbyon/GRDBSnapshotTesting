@@ -14,8 +14,9 @@ public extension DatabaseReader {
     /// Returns the database schema, including view definitions, and table rows.
     /// To capture a view's rows, pass its name to `captureDumpTables(_:format:)`.
     ///
-    /// The read access is limited to this call. The returned string is available
-    /// only after GRDB finishes the dump successfully.
+    /// This method performs one isolated read. Call it outside an existing
+    /// database access. Inside a caller-owned read or write closure, use the
+    /// `Database` overload instead.
     ///
     /// - Parameter format: The GRDB format used to print database values.
     /// - Throws: An error from GRDB or the dump format.
@@ -29,6 +30,10 @@ public extension DatabaseReader {
     ///
     /// Tables and views appear in the order you specify. Each has a header
     /// followed by rows in a stable order.
+    ///
+    /// This method performs one isolated read. Call it outside an existing
+    /// database access. Inside a caller-owned read or write closure, use the
+    /// `Database` overload instead.
     ///
     /// - Parameters:
     ///   - tables: The table or view names to dump.
@@ -46,7 +51,8 @@ public extension DatabaseReader {
 
 /// Captures database dumps from an existing GRDB connection.
 ///
-/// These methods use the caller's connection and transaction. Capture the
+/// Call these methods on the `Database` supplied to an existing read or write
+/// closure. They use that closure's connection and transaction. Capture the
 /// returned string before making a snapshot assertion.
 public extension Database {
     /// Returns the database schema, including view definitions, and table rows.
