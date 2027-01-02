@@ -2,7 +2,11 @@
 
 **The snapshot testing library for GRDB**
 
-**Requirements**: iOS 13.0+ / macOS 10.15+ / tvOS 13.0+ / watchOS 7.0+ • Swift 6.1+ / Xcode 16.4+
+**Minimum dependencies**: GRDB 7.12.1 / SnapshotTesting 1.19.7
+
+**CI-tested toolchains**: Swift 6.1 with Xcode 16.4 (SwiftPM) and Xcode 27.3 RC (native macOS).
+
+**Declared deployment targets**: iOS 13.0+ / macOS 10.15+ / tvOS 13.0+ / watchOS 7.0+. CI runs on macOS only; iOS, tvOS and watchOS are not tested.
 
 📖 **[Documentation]**
 
