@@ -1,6 +1,5 @@
 import Foundation
 import GRDB
-import SQLite3
 
 /// Prints one line per database value using stable SQL-like representations.
 ///
@@ -24,9 +23,8 @@ extension SnapshotDumpFormat: DumpFormat {
 
         let sqliteStatement = statement.sqliteStatement
         var first = true
-        for index in 0..<sqlite3_column_count(sqliteStatement) {
+        for (index, column) in statement.columnNames.enumerated() {
             // Don't log GRDB columns
-            let column = String(cString: sqlite3_column_name(sqliteStatement, index))
             if column.starts(with: "grdb_") { continue }
 
             if first {
@@ -37,7 +35,7 @@ extension SnapshotDumpFormat: DumpFormat {
             }
             stream.write(formattedColumnName(column))
             stream.write(": ")
-            try stream.write(formattedValue(db, sqliteStatement: sqliteStatement, index: index))
+            try stream.write(formattedValue(db, sqliteStatement: sqliteStatement, index: CInt(index)))
             stream.write("\n")
         }
     }

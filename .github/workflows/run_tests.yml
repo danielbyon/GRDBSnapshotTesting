@@ -41,6 +41,18 @@ jobs:
             testMode: xcodebuild
     steps:
       - uses: actions/checkout@v4
+      - name: Report toolchain and SDK
+        run: |
+          swift --version
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+      - name: Show resolved SwiftPM dependency graph
+        if: matrix.testMode == 'swiftpm'
+        run: swift package show-dependencies --format json
+      - name: Resolve Xcode dependency graph
+        if: matrix.testMode == 'xcodebuild'
+        run: xcodebuild -resolvePackageDependencies -scheme GRDBSnapshotTesting -verbose
+
       - name: Test with SwiftPM
         if: matrix.testMode == 'swiftpm'
         run: "swift test"
@@ -53,4 +65,11 @@ jobs:
         with:
           name: xcode27.3-macos-test-results
           path: GRDBSnapshotTesting.xcresult
+          if-no-files-found: warn
+      - name: Upload resolved dependency graph
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.testMode }}-package-resolved
+          path: Package.resolved
           if-no-files-found: warn
