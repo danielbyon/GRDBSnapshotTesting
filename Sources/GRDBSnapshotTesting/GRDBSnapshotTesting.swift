@@ -26,6 +26,19 @@ public extension DatabaseReader {
         }
     }
 
+    /// Captures the database schema without reading table rows.
+    ///
+    /// This method performs one isolated read. Call it outside an existing
+    /// database access. Inside a caller-owned read or write closure, use the
+    /// `Database` overload to include that transaction's schema changes.
+    ///
+    /// - Throws: An error raised while GRDB dumps the schema.
+    func captureDumpSchema() throws -> String {
+        try read { db in
+            try db.captureDumpSchema()
+        }
+    }
+
     /// Returns the contents of the requested tables or views.
     ///
     /// Tables and views appear in the order you specify. Each has a header
@@ -63,6 +76,18 @@ public extension Database {
     func captureDumpContent(format: some DumpFormat = .snapshot) throws -> String {
         let stream = SnapshotStream()
         try dumpContent(format: format, to: stream)
+        return stream.output
+    }
+
+    /// Captures the database schema from this connection without reading table rows.
+    ///
+    /// Call this method from an existing read or write closure to include the
+    /// schema visible in that transaction.
+    ///
+    /// - Throws: An error raised by GRDB while dumping the schema.
+    func captureDumpSchema() throws -> String {
+        let stream = SnapshotStream()
+        try dumpSchema(to: stream)
         return stream.output
     }
 

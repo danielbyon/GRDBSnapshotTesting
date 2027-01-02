@@ -8,7 +8,7 @@
 
 ---
 
-This package captures GRDB database content and request results for snapshot tests.
+This package captures GRDB database schemas, table content, and request results for snapshot tests.
 
 Capture a dump before calling SnapshotTesting. Database and format errors then propagate from the capture call, before a recording mode can write a reference.
 

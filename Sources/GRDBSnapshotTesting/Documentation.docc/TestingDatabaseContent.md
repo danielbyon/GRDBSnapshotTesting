@@ -20,6 +20,17 @@ Use `as: .grdbDump` for database dump snapshots. It compares UTF-8 bytes and kee
 
 Inline snapshot source updates use Swift string equality. They can skip a rewrite when two canonically equivalent strings have different UTF-8 bytes. For byte-only changes, review the reported difference and update the inline reference explicitly, or use a file-based snapshot.
 
+### Testing a database schema
+
+`captureDumpSchema()` returns GRDB's schema dump without reading table rows. It includes the table, index, view, and trigger definitions selected by GRDB.
+
+```swift
+let schema = try dbQueue.captureDumpSchema()
+assertSnapshot(of: schema, as: .grdbDump)
+```
+
+The `DatabaseReader` method performs one isolated read. Inside an existing read or write closure, call `db.captureDumpSchema()` to use the supplied connection and its transaction.
+
 ### Testing a fresh install
 
 On the fresh install of an application, the database is frequently created somewhere on disk, and populated with the needed database tables.
@@ -216,8 +227,10 @@ final class MyDatabaseMigrationsTests: XCTestCase {
 ### Test the database content
 
 - ``GRDB/DatabaseReader/captureDumpContent(format:)``
+- ``GRDB/DatabaseReader/captureDumpSchema()``
 - ``GRDB/DatabaseReader/captureDumpTables(_:format:)``
 - ``GRDB/Database/captureDumpContent(format:)``
+- ``GRDB/Database/captureDumpSchema()``
 - ``GRDB/Database/captureDumpTables(_:format:)``
 
 [Migrations]: https://swiftpackageindex.com/groue/grdb.swift/documentation/grdb/migrations
