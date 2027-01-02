@@ -287,6 +287,24 @@ final class C2ByteFidelityTests: XCTestCase {
         }
     }
 
+    func testSchemaOnlyUnicodeDifferencesReachTheByteAwareDiff() throws {
+        let composed = String(decoding: [0xC3, 0xA9], as: UTF8.self)
+        let decomposed = String(decoding: [0x65, 0xCC, 0x81], as: UTF8.self)
+
+        let expected = try schemaOnlyDump(defaultValue: composed)
+        let actual = try schemaOnlyDump(defaultValue: decomposed)
+
+        XCTAssertEqual(expected, actual)
+        XCTAssertNotEqual(Array(expected.utf8), Array(actual.utf8))
+        XCTAssertNil(Snapshotting<String, String>.grdbDump.diffing.diffV2(expected, expected))
+        XCTAssertNil(Snapshotting<String, String>.lines.diffing.diffV2(expected, actual))
+
+        let difference = try XCTUnwrap(
+            Snapshotting<String, String>.grdbDump.diffing.diffV2(expected, actual))
+        XCTAssertTrue(difference.0.contains("UTF-8 differs at byte"))
+        XCTAssertTrue(difference.0.contains("expected 0xC3, actual 0x65"))
+    }
+
     private func capture(_ dbQueue: DatabaseQueue, sql: String) throws -> String {
         try dbQueue.read { db in try db.captureDump(sql: SQL(sql: sql)) }
     }
@@ -301,6 +319,14 @@ final class C2ByteFidelityTests: XCTestCase {
             try db.execute(sql: "CREATE TABLE sample (value TEXT DEFAULT '\(defaultValue)')")
         }
         return try dbQueue.captureDumpContent()
+    }
+
+    private func schemaOnlyDump(defaultValue: String) throws -> String {
+        let dbQueue = try DatabaseQueue()
+        try dbQueue.write { db in
+            try db.execute(sql: "CREATE TABLE sample (value TEXT DEFAULT '\(defaultValue)')")
+        }
+        return try dbQueue.captureDumpSchema()
     }
 
     private func makeCacheDatabase(composed: String, decomposed: String) throws -> DatabaseQueue {

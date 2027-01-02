@@ -11,6 +11,8 @@ The library makes it possible to test [GRDB](http://github.com/groue/GRDB.swift/
 ### Database Testing
 
 - <doc:TestingDatabaseContent>
+- ``GRDB/DatabaseReader/captureDumpSchema()``
+- ``GRDB/Database/captureDumpSchema()``
 - <doc:TestingDatabaseRequests>
 
 ### Supporting Types
